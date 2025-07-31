@@ -4,7 +4,20 @@ import matplotlib.pyplot as plt
 import streamlit as st
 import pydeck as pdk
 import json
+import os
 
+# --- Mapbox Token Setup ---
+MAPBOX_KEY = st.secrets.get("MAPBOX_API_KEY", os.getenv("MAPBOX_API_KEY"))
+if MAPBOX_KEY:
+    pdk.settings.mapbox_api_key = MAPBOX_KEY
+    MAP_STYLE = "mapbox://styles/mapbox/light-v9"
+else:
+    st.warning("⚠️ Mapbox API key not found. Falling back to OpenStreetMap style.")
+    MAP_STYLE = None  # This triggers default pydeck OpenStreetMap style
+
+# -----------------------------
+# KDE Plot
+# -----------------------------
 def plot_kde_by_surgery(df, surgery_group="most", remove_outliers=False, top_n=3):
     if df.empty:
         st.warning("No data available to plot.")
@@ -38,7 +51,6 @@ def plot_kde_by_surgery(df, surgery_group="most", remove_outliers=False, top_n=3
     plt.xlabel("Number of Cases")
     plt.ylabel("Density")
     plt.grid(True, linestyle="--", alpha=0.6)
-    # Only show legend if there are any valid labels
     handles, labels = plt.gca().get_legend_handles_labels()
     if labels:
         plt.legend()
@@ -46,6 +58,9 @@ def plot_kde_by_surgery(df, surgery_group="most", remove_outliers=False, top_n=3
     st.pyplot(plt.gcf())
     plt.clf()
 
+# -----------------------------
+# Trend Plot
+# -----------------------------
 def plot_surgery_trends(df, selected_surgeries=None, include_total=True):
     if df.empty:
         st.warning("No data available for trend analysis.")
@@ -68,13 +83,14 @@ def plot_surgery_trends(df, selected_surgeries=None, include_total=True):
 
     st.line_chart(chart_data)
 
+# -----------------------------
+# Bubble Map
+# -----------------------------
 def plot_hospital_bubble_map(df):
-    # Ensure required columns exist
     if "longitude" not in df.columns or "latitude" not in df.columns:
         st.warning("Location columns are missing from this dataset.")
         return
 
-    # Filter out "Statewide" and rows with missing coordinates
     map_df = df[
         (df["county"].str.lower() != "statewide") &
         df["longitude"].notna() &
@@ -86,7 +102,7 @@ def plot_hospital_bubble_map(df):
         return
 
     st.pydeck_chart(pdk.Deck(
-        map_style="mapbox://styles/mapbox/light-v9",
+        map_style=MAP_STYLE,
         initial_view_state=pdk.ViewState(
             latitude=36.7783,
             longitude=-119.4179,
@@ -107,6 +123,9 @@ def plot_hospital_bubble_map(df):
         tooltip={"text": "Hospital: {hospital}\nCases: {cases}"}
     ))
 
+# -----------------------------
+# Choropleth Map
+# -----------------------------
 def plot_county_choropleth(df, geojson_path="data/ca_counties.geojson"):
     df = df.copy()
     if df.empty:
@@ -133,7 +152,7 @@ def plot_county_choropleth(df, geojson_path="data/ca_counties.geojson"):
         feature["properties"]["cases"] = int(match["cases"].values[0]) if not match.empty else 0
 
     st.pydeck_chart(pdk.Deck(
-        map_style="mapbox://styles/mapbox/light-v9",
+        map_style=MAP_STYLE,
         initial_view_state=pdk.ViewState(latitude=36.5, longitude=-119.5, zoom=5.5),
         layers=[
             pdk.Layer(

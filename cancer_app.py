@@ -1,4 +1,6 @@
 import streamlit as st
+import os
+import pydeck as pdk
 from utils.load import load_cancer_data
 from utils.filters import get_filter_controls
 from utils.viz import (
@@ -14,6 +16,13 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed"
 )
+
+# --- Mapbox Token Setup ---
+MAPBOX_KEY = st.secrets.get("MAPBOX_API_KEY", os.getenv("MAPBOX_API_KEY"))
+if MAPBOX_KEY:
+    pdk.settings.mapbox_api_key = MAPBOX_KEY
+else:
+    st.warning("⚠️ Mapbox API key not found. Maps may not display correctly.")
 
 # --- Global Style Block ---
 STYLE_BLOCK = """
@@ -73,7 +82,6 @@ with tab1:
     with col1:
         st.markdown("#### Filtered Records")
         cols_to_drop = [col for col in ["LONGITUDE", "LATITUDE", "longitude", "latitude"] if col in filtered_df.columns]
-       # Remove LONG/LAT only for the overview table when showing "Statewide"
         overview_df = filtered_df.copy()
         if "Statewide" in filters["regions"]:
             overview_df = overview_df.drop(columns=["LONGITUDE", "LATITUDE"], errors="ignore")
@@ -150,7 +158,6 @@ if map_mode == "Hospital Bubble Map":
 
 elif map_mode == "County Choropleth Map":
     plot_county_choropleth(filtered_df, geojson_path="data/ca_counties.geojson")
-
 
 # --- Tab 3: Export ---
 with tab3:

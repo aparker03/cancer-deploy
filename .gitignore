@@ -1,1 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Streamlit
 .streamlit/secrets.toml
+
+# Local artifacts
+.DS_Store
+.pytest_cache/
+.coverage
+htmlcov/
